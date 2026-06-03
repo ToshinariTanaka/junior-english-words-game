@@ -22,7 +22,7 @@
 1. `index.html` をブラウザで開きます。
 2. 「カテゴリを選ぶ」で `中学英単語` を選びます。
 3. 「単語帳を選ぶ」で `中学生用サンプル英単語` を選びます。
-4. 「選択した単語帳を読み込む」を押します。
+4. 内蔵データを使う場合は「内蔵単語帳を読み込む」を押します。手元CSVを使う場合はファイルを選択すると自動読み込みされ、必要に応じて「手元CSVを読み込む」で再読み込みできます。
 5. 出題数と問題モードを選び、「ゲーム開始」を押します。
 
 ローカルサーバーで確認する場合は、リポジトリ直下で以下を実行できます。
@@ -43,10 +43,11 @@ python3 -m http.server 8000
 | `meaning` | 日本語訳 |
 | `level` | レベル（CEFRまたは中学生向けラベル） |
 | `gold` | 任意。指定があれば報酬・ダメージ計算に使用 |
-| `chunk` | チャンクモードの出題文 |
-| `chunk_meaning` | チャンクの日本語訳 |
+| `chunk` / `chunk1` | チャンクモードの出題文 |
+| `chunk_meaning` / `chunk1_meaning` | チャンクの日本語訳 |
 | `definition` | 英英辞典モードの説明文 |
 | `definition_meaning` | 英英説明の日本語補足 |
+| `row_number`, `status`, `note`, `checked_at` など | 管理用列として読み込み時に無視（必要な列だけ使用） |
 
 中学生向けレベルの例:
 
@@ -64,6 +65,8 @@ CEFR形式（`A1`, `A2`, `B1`, `B2`, `C1`, `C2`）も従来どおり読み込め
 - `data/junior_english_sample.csv`
 
 このCSVは、既存のCSV読み込み仕様を壊さないように `word,meaning,level,chunk,chunk_meaning,definition,definition_meaning` の基本列で構成しています。
+
+管理用CSV（例: `row_number`, `status`, `note`, `checked_at` を含むCSV）でも、`word`, `meaning`, `level`, `chunk1`, `chunk1_meaning`, `definition`, `definition_meaning` を読み込み、管理列は出題データとして扱いません。
 
 ## 開発メモ
 

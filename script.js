@@ -106,6 +106,7 @@ const screens = {
 const el = {
   csvFile: document.getElementById("csv-file"),
   loadWordbookBtn: document.getElementById("load-wordbook-btn"),
+  loadCsvBtn: document.getElementById("load-csv-btn"),
   wordbookCategory: document.getElementById("wordbook-category"),
   wordbookSelect: document.getElementById("wordbook-select"),
   startBtn: document.getElementById("start-btn"),
@@ -160,6 +161,7 @@ let reviewWrongCount = 0;
 let autoNextTimer = null;
 let audioContext = null;
 let currentHintUsed = false;
+let selectedCsvFile = null;
 
 function showScreen(name) {
   Object.values(screens).forEach((screen) => screen.classList.remove("active"));
@@ -307,39 +309,48 @@ function parseCsv(text) {
   const [rawHeaders, ...dataRows] = rows;
   const headers = rawHeaders.map(normalizeHeader);
   const has = (name) => headers.includes(normalizeHeader(name));
+  const headerIndex = new Map();
+  headers.forEach((header, index) => {
+    if (!headerIndex.has(header)) headerIndex.set(header, index);
+  });
 
-  const format = has("word") && has("gold") && has("chunk1")
-    ? "new"
-    : has("word") && has("chunk")
-      ? "old"
-      : has("英単語") && has("和訳")
-        ? "ja_special"
-        : "old";
+  const format = has("英単語") && has("和訳") ? "ja_special" : "header";
+  const firstIndex = (...names) => {
+    for (const name of names) {
+      const index = headerIndex.get(normalizeHeader(name));
+      if (index !== undefined) return index;
+    }
+    return undefined;
+  };
 
   const toWord = (values) => {
     let word = ""; let meaning = ""; let goldRaw = ""; let levelRaw = "";
     let chunk1 = ""; let chunk1Meaning = ""; let chunk2 = ""; let chunk2Meaning = ""; let chunk3 = ""; let chunk3Meaning = "";
     let definition = ""; let definitionMeaning = ""; let status = ""; let note = ""; let checkedAt = "";
 
-    const get = (i) => (values[i] || "").trim();
+    const get = (i) => (i === undefined ? "" : (values[i] || "").trim());
+    const getByHeader = (...names) => get(firstIndex(...names));
 
-    if (format === "new") {
-      const idx = Object.fromEntries(headers.map((h, i) => [h, i]));
-      word = get(idx.word); meaning = get(idx.meaning); goldRaw = get(idx.gold); levelRaw = get(idx.level);
-      chunk1 = get(idx.chunk1); chunk1Meaning = get(idx.chunk1_meaning); chunk2 = get(idx.chunk2); chunk2Meaning = get(idx.chunk2_meaning);
-      chunk3 = get(idx.chunk3); chunk3Meaning = get(idx.chunk3_meaning);
-      definition = get(idx.definition); definitionMeaning = get(idx.definition_meaning);
-      status = get(idx.status); note = get(idx.note); checkedAt = get(idx.checked_at);
-    } else if (format === "old") {
-      const idx = Object.fromEntries(headers.map((h, i) => [h, i]));
-      word = get(idx.word ?? 0); meaning = get(idx.meaning ?? 1); levelRaw = get(idx.level ?? 2);
-      chunk1 = get(idx.chunk); chunk1Meaning = get(idx.chunk_meaning);
-      definition = get(idx.definition); definitionMeaning = get(idx.definition_meaning);
-      status = get(idx.status); note = get(idx.note); checkedAt = get(idx.checked_at);
-    } else {
+    if (format === "ja_special") {
       word = get(0); meaning = get(1); goldRaw = get(2);
       chunk1 = get(3); chunk1Meaning = get(4); chunk2 = get(5); chunk2Meaning = get(6); chunk3 = get(7); chunk3Meaning = get(8);
       levelRaw = get(10); definition = get(11); definitionMeaning = get(12);
+    } else {
+      word = getByHeader("word");
+      meaning = getByHeader("meaning");
+      goldRaw = getByHeader("gold");
+      levelRaw = getByHeader("level");
+      chunk1 = getByHeader("chunk1", "chunk");
+      chunk1Meaning = getByHeader("chunk1_meaning", "chunk_meaning");
+      chunk2 = getByHeader("chunk2");
+      chunk2Meaning = getByHeader("chunk2_meaning");
+      chunk3 = getByHeader("chunk3");
+      chunk3Meaning = getByHeader("chunk3_meaning");
+      definition = getByHeader("definition");
+      definitionMeaning = getByHeader("definition_meaning");
+      status = getByHeader("status");
+      note = getByHeader("note");
+      checkedAt = getByHeader("checked_at");
     }
 
     const level = normalizeLevel(levelRaw);
@@ -822,14 +833,14 @@ async function loadBuiltinWordBook() {
     return;
   }
   if (wordbook.csv) {
-    loadWordsFromCsv(wordbook.csv);
+    loadWordsFromCsv(wordbook.csv, { sourceLabel: "内蔵単語帳" });
     return;
   }
   try {
     const response = await fetch(wordbook.path);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const csvText = await response.text();
-    loadWordsFromCsv(csvText);
+    loadWordsFromCsv(csvText, { sourceLabel: "内蔵単語帳" });
   } catch (error) {
     console.error("Failed to load built-in word book:", error);
     el.homeMessage.textContent = "内蔵単語帳の読み込みに失敗しました。";
@@ -837,7 +848,7 @@ async function loadBuiltinWordBook() {
   }
 }
 
-function loadWordsFromCsv(csvText) {
+function loadWordsFromCsv(csvText, options = {}) {
   clearAutoNextTimer();
   const parsed = parseCsv(csvText);
   if (parsed.length < 4) {
@@ -869,15 +880,35 @@ function loadWordsFromCsv(csvText) {
   const chunkText = chunkCount >= 4
     ? ` / チャンクモード: ${chunkCount}件対応`
     : " / チャンクモード: chunk と chunk_meaning が4件未満";
-  el.homeMessage.textContent = `${words.length}語を読み込みました。現在Gold: ${gold}${definitionText}${chunkText}`;
+  const sourceLabel = options.sourceLabel || "CSVファイル";
+  el.homeMessage.textContent = `${sourceLabel}から${words.length}語を読み込みました。現在Gold: ${gold}${definitionText}${chunkText}`;
   el.startBtn.disabled = false;
 }
 
+async function loadSelectedCsvFile() {
+  clearAutoNextTimer();
+  const file = selectedCsvFile || el.csvFile?.files?.[0];
+  if (!file) {
+    el.homeMessage.textContent = "手元CSVファイルを選択してください。";
+    el.startBtn.disabled = true;
+    return;
+  }
+
+  try {
+    const text = await file.text();
+    loadWordsFromCsv(text, { sourceLabel: "CSVファイル" });
+  } catch (error) {
+    console.error("Failed to load selected CSV file:", error);
+    el.homeMessage.textContent = "CSVファイルの読み込みに失敗しました。";
+    el.startBtn.disabled = true;
+  }
+}
+
 el.csvFile.addEventListener("change", async (event) => {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  const text = await file.text();
-  loadWordsFromCsv(text);
+  selectedCsvFile = event.target.files?.[0] || null;
+  if (el.loadCsvBtn) el.loadCsvBtn.disabled = !selectedCsvFile;
+  if (!selectedCsvFile) return;
+  await loadSelectedCsvFile();
 });
 
 el.wordbookCategory.addEventListener("change", (event) => {
@@ -886,6 +917,7 @@ el.wordbookCategory.addEventListener("change", (event) => {
   populateWordbookSelect(event.target.value);
 });
 
+if (el.loadCsvBtn) el.loadCsvBtn.addEventListener("click", loadSelectedCsvFile);
 el.loadWordbookBtn.addEventListener("click", loadBuiltinWordBook);
 el.startBtn.addEventListener("click", startGame);
 el.hintBtn.addEventListener("click", useHint);
