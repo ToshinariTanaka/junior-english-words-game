@@ -1,32 +1,40 @@
 ## 今回やったこと
-- UpTraの学習メニューに「中学英単語RPGを開く」ボタンを追加する依頼について、現リポジトリ内の対象ファイルを確認した。
-- `dashboard.html` および既存メニュー文言（「英単語RPGを開く」「中学歴史一問一答基礎」「英文読解トレーニング」「小論文トレーニング」など）を検索したが、現リポジトリには対象のUpTraダッシュボード画面が含まれていないことを確認した。
-- 対象ファイルが存在しないため、ログイン処理・既存アプリリンク・既存デザインを推測で変更することは避け、今回のコード変更は実施しなかった。
+- 手元CSVと内蔵単語帳の読み込み元が画面メッセージで区別できるようにした。
+- ファイル選択時の自動読み込みは残しつつ、手元CSV欄の近くに「手元CSVを読み込む」ボタンを追加した。
+- 既存の「選択した単語帳を読み込む」ボタンを「内蔵単語帳を読み込む」に変更した。
+- `row_number` / `status` / `note` / `checked_at` などを含む管理用CSVでも、`word` / `meaning` / `level` / `chunk1` / `chunk1_meaning` / `definition` / `definition_meaning` を読み込めるようにCSVパースを見直した。
+- 内蔵サンプル15語の読み込み機能は維持した。
+- UI変更のためスクリーンショット取得を試みたが、環境のnpmレジストリアクセス制限でPlaywrightを取得できず、画像取得は未完了。
 
 ## 変更ファイル
+- `index.html`
+- `script.js`
+- `style.css`
+- `tests_parseCsv.js`
+- `tests_loadSources.js`
+- `README.md`
 - `docs/codex_report.md`
 - `docs/project_status.md`
+- `docs/architecture.md`
+- `docs/next_tasks.md`
 
 ## テスト結果
-- `rg --files -g '!*node_modules*'` : PASS（リポジトリ内ファイル一覧を確認）
-- `rg -n "英単語RPG|dashboard|学習メニュー|英文読解|小論文|中学歴史" -S .` : PASS（対象メニュー・対象ファイルが現リポジトリに存在しないことを確認）
-- `find /workspace -maxdepth 4 -name 'dashboard.html' -o -name 'AGENTS.md' | sort` : PASS（作業領域内に `dashboard.html` が存在しないことを確認）
-- `node --check script.js` : PASS（既存アプリの主要JS構文チェック）
-- `node tests_parseCsv.js` : PASS（既存CSVパース回帰テスト）
+- `node --check script.js` : PASS（主要JavaScriptの構文チェック）
+- `node tests_parseCsv.js` : PASS（CSVパース回帰テスト。内蔵サンプル15語と管理列付き `important_5000_master.csv` 7371語の読み込みを確認）
+- `node tests_loadSources.js` : PASS（内蔵単語帳は「内蔵単語帳から15語」、手元CSVは「CSVファイルから7371語」と表示され、日本語訳モードでゲーム開始できることをモックDOMで確認）
+- `curl -I http://127.0.0.1:8000/` : PASS（ローカルHTTP配信でトップページが200応答することを確認）
+- `npx -y playwright@1.53.0 screenshot --browser=chromium http://127.0.0.1:8000/ /tmp/junior-english-words-game-home.png` : WARN（npmレジストリが403 Forbiddenのため、スクリーンショット取得ツールをインストールできなかった）
 
 ## 注意点
-- 依頼された `dashboard.html` は、現在の `/workspace/junior-english-words-game` リポジトリには存在しない。
-- このリポジトリは「中学英単語トレーニングRPG」本体であり、UpTra側の学習メニュー実装は別リポジトリまたは別ディレクトリにある可能性が高い。
-- 既存のログイン処理や学習メニューのHTML/CSS/JavaScriptが確認できないため、推測で `dashboard.html` を新規作成すると既存デザイン・認証導線・リンク順を壊すリスクがある。
-- UI変更は実施していないため、スクリーンショット取得は不要と判断した。
+- 手元CSVはファイル選択時に自動読み込みされる。追加した「手元CSVを読み込む」ボタンは、同じファイルを明示的に再読み込みするための補助ボタン。
+- ブラウザ実機のスクリーンショット確認は、現在の実行環境ではPlaywrightの取得制限により未実施。
+- 内蔵単語帳のうち `重要英単語5000` は既存設定どおり `data/important_5000_master.csv` を参照するため、内蔵として読み込むと7371語になる。
 
 ## 次にやるべきこと
-- UpTra本体の `dashboard.html` を含むリポジトリまたはディレクトリで同じ依頼を実施する。
-- 対象ファイルが提供されたら、既存の「英単語RPGを開く」ボタン付近に以下のリンクを最小差分で追加する。
-  - ボタン名: `中学英単語RPGを開く`
-  - リンク先: `https://toshinaritanaka.github.io/junior-english-words-game/`
-- 指定順序（中学英単語RPG → 中学歴史基礎 → 中学歴史v2 → 英文読解 → 小論文 → 英単語RPG）に合わせて、既存ボタン幅・スマホ表示のスタイルを流用する。
+- 実ブラウザで手元の `important_1700_master.csv` を選択し、「CSVファイルから○語を読み込みました」と表示されることを確認する。
+- GitHub Pagesなど公開環境でも、内蔵単語帳と手元CSVの表示文言が混同しないことを確認する。
+- 必要に応じて、読み込んだファイル名または単語帳名もメッセージに追加する。
 
 ## チャッピーに相談すべき点
-- UpTra本体の正しいリポジトリ名、または `dashboard.html` の配置場所を確認したい。
-- 既存の学習メニューが静的HTMLだけで構成されているか、JavaScriptで動的生成されているかを確認したい。
+- 手元CSV読み込み時に「CSVファイルから○語」に加えてファイル名（例: `important_1700_master.csv`）も表示するべきか。
+- 管理用CSVで `chunk2` / `chunk3` も積極的に出題対象にするUIが必要か。
