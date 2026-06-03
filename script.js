@@ -3,8 +3,8 @@ const HOSPITAL_GOLD_PENALTY = 200;
 const AUTO_NEXT_MIN_MS = 100;
 const AUTO_NEXT_MAX_MS = 3000;
 const REVIEW_START_DELAY_MS = 3000;
-const GAME_VERSION = "v0.9.6";
-const GOLD_STORAGE_KEY = "englishWordsGameGold";
+const GAME_VERSION = "v0.9.7-junior";
+const GOLD_STORAGE_KEY = "juniorEnglishWordsGameGold";
 const QUESTION_MODES = {
   meaning: {
     label: "日本語訳モード",
@@ -29,6 +29,7 @@ const QUESTION_MODES = {
 };
 
 const WORDBOOK_CATEGORIES = {
+  junior: "中学英単語",
   standard: "重要英単語",
   schoolTest: "定期試験対策",
   eiken: "英検対策",
@@ -37,6 +38,11 @@ const WORDBOOK_CATEGORIES = {
 };
 
 const BUILTIN_WORDBOOKS = {
+  juniorSample: {
+    label: "中学生用サンプル英単語",
+    category: "junior",
+    path: "data/junior_english_sample.csv",
+  },
   important100: {
     label: "英単語100語",
     category: "standard",
@@ -242,11 +248,46 @@ function parseCsvRows(text) {
   return rows;
 }
 
-const LEVEL_TO_GOLD = { A1: 1, A2: 2, B1: 4, B2: 8, C1: 16, C2: 32 };
+const LEVEL_ALIASES = {
+  A1: "A1",
+  A2: "A2",
+  B1: "B1",
+  B2: "B2",
+  C1: "C1",
+  C2: "C2",
+  "中1": "中1基本",
+  "中１": "中1基本",
+  "中1基本": "中1基本",
+  "中１基本": "中1基本",
+  "中2": "中2基本",
+  "中２": "中2基本",
+  "中2基本": "中2基本",
+  "中２基本": "中2基本",
+  "中3": "中3基本",
+  "中３": "中3基本",
+  "中3基本": "中3基本",
+  "中３基本": "中3基本",
+  "入試": "入試標準",
+  "入試標準": "入試標準",
+};
+
+const LEVEL_TO_GOLD = {
+  A1: 1,
+  A2: 2,
+  B1: 4,
+  B2: 8,
+  C1: 16,
+  C2: 32,
+  "中1基本": 1,
+  "中2基本": 2,
+  "中3基本": 3,
+  "入試標準": 4,
+};
 
 function normalizeLevel(value) {
-  const key = String(value || "").trim().toUpperCase();
-  return LEVEL_TO_GOLD[key] ? key : "A1";
+  const raw = String(value || "").trim();
+  const key = raw.toUpperCase();
+  return LEVEL_ALIASES[raw] || LEVEL_ALIASES[key] || "A1";
 }
 
 function safeGold(value, level) {
@@ -864,8 +905,8 @@ el.clearRetryBtn.addEventListener("click", () => {
 });
 
 populateCategorySelect();
-el.wordbookCategory.value = "standard";
-populateWordbookSelect("standard");
+el.wordbookCategory.value = "junior";
+populateWordbookSelect("junior");
 resetHintState();
 updateVersionLabel();
 updateStatus();

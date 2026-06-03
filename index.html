@@ -3,19 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>英単語RPG MVP</title>
+    <title>中学英単語トレーニングRPG</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <main class="container">
       <section id="home-screen" class="screen active">
-        <h1>英単語RPG</h1>
-        <p>英単語モンスターを倒して gold を稼ごう！</p>
+        <h1>中学英単語トレーニングRPG</h1>
+        <p>中学生向けの英単語モンスターを倒して gold を稼ごう！</p>
         <p id="version-label" class="hint">version</p>
         <div class="panel">
           <label for="csv-file">単語CSVを読み込む</label>
           <input id="csv-file" type="file" accept=".csv" />
-          <p class="hint">対応列: word/meaning/level/chunk/chunk_meaning/definition/definition_meaning（日本語見出しも可）。その他の列は無視します。</p>
+          <p class="hint">対応列: word/meaning/level/chunk/chunk_meaning/definition/definition_meaning（日本語見出しも可）。level は A1/A2 形式に加えて「中1基本」「中2基本」「中3基本」「入試標準」なども使えます。</p>
           <label for="wordbook-category">カテゴリを選ぶ</label>
           <select id="wordbook-category"></select>
           <label for="wordbook-select">単語帳を選ぶ</label>
