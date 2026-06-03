@@ -1,43 +1,32 @@
 ## 今回やったこと
-- 既存の画面構成・ゲームロジック・CSV読み込みの基本仕様を維持したまま、アプリ名を「中学英単語トレーニングRPG」に変更した。
-- ホーム画面の説明文を中学生向けに調整し、CSVの `level` 列で中学生向けレベル表記を使えることを明記した。
-- 内蔵カテゴリに「中学英単語」を追加し、初期選択カテゴリを中学生用カテゴリに変更した。
-- `data/junior_english_sample.csv` を追加し、「中1基本」「中2基本」「中3基本」「入試標準」のサンプル単語を読み込めるようにした。
-- `level` の正規化とGold換算を拡張し、従来の `A1`〜`C2` に加えて中学生向けレベル表記へ対応した。
-- READMEを中学生用アプリ向けに全面更新した。
-- CSVパースの既存回帰テストに、中学生用サンプルCSVの読み込み確認を追加した。
+- UpTraの学習メニューに「中学英単語RPGを開く」ボタンを追加する依頼について、現リポジトリ内の対象ファイルを確認した。
+- `dashboard.html` および既存メニュー文言（「英単語RPGを開く」「中学歴史一問一答基礎」「英文読解トレーニング」「小論文トレーニング」など）を検索したが、現リポジトリには対象のUpTraダッシュボード画面が含まれていないことを確認した。
+- 対象ファイルが存在しないため、ログイン処理・既存アプリリンク・既存デザインを推測で変更することは避け、今回のコード変更は実施しなかった。
 
 ## 変更ファイル
-- `README.md`
-- `index.html`
-- `script.js`
-- `data/junior_english_sample.csv`
-- `tests_parseCsv.js`
 - `docs/codex_report.md`
 - `docs/project_status.md`
-- `docs/architecture.md`
-- `docs/next_tasks.md`
 
 ## テスト結果
-- `node --check script.js` : PASS
-- `node tests_parseCsv.js` : PASS
-- `python3 -m http.server 8000` + Python HTTPスモーク確認 : PASS（HTMLに新タイトル、CSVに中学生向けレベル表記が含まれることを確認）
-- `npx -y playwright@latest screenshot --browser=chromium http://127.0.0.1:8000/ docs/junior-home-screenshot.png` : WARNING（npm registry 403 によりPlaywrightを取得できず、スクリーンショット未取得）
+- `rg --files -g '!*node_modules*'` : PASS（リポジトリ内ファイル一覧を確認）
+- `rg -n "英単語RPG|dashboard|学習メニュー|英文読解|小論文|中学歴史" -S .` : PASS（対象メニュー・対象ファイルが現リポジトリに存在しないことを確認）
+- `find /workspace -maxdepth 4 -name 'dashboard.html' -o -name 'AGENTS.md' | sort` : PASS（作業領域内に `dashboard.html` が存在しないことを確認）
+- `node --check script.js` : PASS（既存アプリの主要JS構文チェック）
+- `node tests_parseCsv.js` : PASS（既存CSVパース回帰テスト）
 
 ## 注意点
-- 今回は大幅なUI変更・ゲームロジック変更・ファイル構造変更は行っていない。
-- 画面タイトル変更があるためスクリーンショット取得を試みたが、この環境ではPlaywright取得が npm registry 403 で失敗した。
-- 既存の `standard` カテゴリや既存CSVは残しているため、従来データも引き続き選択可能。
-- Gold保存キーを中学生用アプリ向けに `juniorEnglishWordsGameGold` へ変更したため、元アプリのローカル保存Goldとは分離される。
-- 中学生用CSVはサンプル15語のみ。実運用には学年別・入試対策別の語彙追加が必要。
+- 依頼された `dashboard.html` は、現在の `/workspace/junior-english-words-game` リポジトリには存在しない。
+- このリポジトリは「中学英単語トレーニングRPG」本体であり、UpTra側の学習メニュー実装は別リポジトリまたは別ディレクトリにある可能性が高い。
+- 既存のログイン処理や学習メニューのHTML/CSS/JavaScriptが確認できないため、推測で `dashboard.html` を新規作成すると既存デザイン・認証導線・リンク順を壊すリスクがある。
+- UI変更は実施していないため、スクリーンショット取得は不要と判断した。
 
 ## 次にやるべきこと
-- 中1・中2・中3・入試標準の本番用CSVを段階的に追加する。
-- 学年別カテゴリや教科書別カテゴリが必要か検討する。
-- 中学生向けに問題文・リザルト文言をさらに調整するか検討する。
-- ブラウザ実機で日本語訳モード・英英辞典モード・チャンクモードを手動確認する。
+- UpTra本体の `dashboard.html` を含むリポジトリまたはディレクトリで同じ依頼を実施する。
+- 対象ファイルが提供されたら、既存の「英単語RPGを開く」ボタン付近に以下のリンクを最小差分で追加する。
+  - ボタン名: `中学英単語RPGを開く`
+  - リンク先: `https://toshinaritanaka.github.io/junior-english-words-game/`
+- 指定順序（中学英単語RPG → 中学歴史基礎 → 中学歴史v2 → 英文読解 → 小論文 → 英単語RPG）に合わせて、既存ボタン幅・スマホ表示のスタイルを流用する。
 
 ## チャッピーに相談すべき点
-- 中学生用レベル表記を「中1基本」「中2基本」「中3基本」「入試標準」で固定するか、「中1標準」「中2発展」などを増やすか。
-- Gold・ダメージの難易度バランスを、中学生向けに今の `1/2/3/4` 程度でよいか。
-- 英英辞典モードを中学生アプリの初期段階から使うか、将来の発展モードとして扱うか。
+- UpTra本体の正しいリポジトリ名、または `dashboard.html` の配置場所を確認したい。
+- 既存の学習メニューが静的HTMLだけで構成されているか、JavaScriptで動的生成されているかを確認したい。
